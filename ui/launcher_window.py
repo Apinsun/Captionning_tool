@@ -57,6 +57,7 @@ def get_default_settings() -> Dict:
         "temperature": 0.2,
         "num_ctx": config.TAILLE_CONTEXTE,
         "url_ollama": "http://127.0.0.1:11434",
+        "unload_after_caption": False,  # Nouveau: décharger le modèle après caption
     }
 
 
@@ -484,6 +485,25 @@ class LauncherApp:
         )
         entry_url.pack(side=tk.LEFT, padx=10, fill=tk.X, expand=True)
         
+        # === DÉCHARGER MODÈLE APRÈS CAPTION ===
+        frame_unload, inner_unload = self.create_label_frame(self.frame_advanced, "💾 Gestion mémoire GPU")
+        frame_unload.pack(fill=tk.X, pady=5)
+        
+        self.unload_var = tk.BooleanVar(value=self.settings.get("unload_after_caption", False))
+        chk_unload = tk.Checkbutton(
+            inner_unload,
+            text="Décharger le modèle après les captions\n(Libère la VRAM GPU, rend plus lent)",
+            variable=self.unload_var,
+            bg=config.BG_TEXT,
+            fg=config.FG_TEXT,
+            selectcolor=config.BG_TEXT,
+            activebackground=config.BG_TEXT,
+            activeforeground=config.ACCENT,
+            font=("Arial", 10),
+            justify=tk.LEFT
+        )
+        chk_unload.pack(anchor=tk.W, padx=10, pady=5)
+        
         # === BOUTON LANCER (Avancé) ===
         btn_launch_advanced = tk.Button(
             self.frame_advanced,
@@ -621,6 +641,7 @@ class LauncherApp:
             "temperature": self.temp_var.get(),
             "num_ctx": self.ctx_var.get(),
             "url_ollama": self.url_var.get(),
+            "unload_after_caption": self.unload_var.get(),  # Nouvell option
         }
         save_settings(settings_to_save)
         
@@ -630,6 +651,7 @@ class LauncherApp:
         config.TAILLE_CONTEXTE = self.ctx_var.get()
         config.GENERATION_PARAMS["temperature"] = self.temp_var.get()
         config.GENERATION_PARAMS["num_ctx"] = self.ctx_var.get()
+        config.UNLOAD_AFTER_CAPTION = self.unload_var.get()  # Nouvelle option de config
         
         if custom_prompt:
             config.PROMPT = custom_prompt

@@ -21,7 +21,7 @@ from PIL import Image, ImageTk
 
 import config
 from utils import text_tools
-from core.ai_client import BatchImageProcessor
+from core.ai_client import BatchImageProcessor, unload_model
 
 
 class CaptionApp:
@@ -685,6 +685,21 @@ class CaptionApp:
             # Cleanup
             if self.processor:
                 self.processor.cleanup()
+            
+            # Option: Décharger le modèle de la VRAM si configuré
+            if config.UNLOAD_AFTER_CAPTION:
+                def unload_in_thread():
+                    """Lance le déchargement en background thread."""
+                    model_to_unload = config.MODELE_OLLAMA
+                    print(f"💾 Déchargement du modèle {model_to_unload} de la VRAM...")
+                    success = unload_model(model_to_unload, url=config.URL_OLLAMA)
+                    if success:
+                        print("✅ Modèle déchargé avec succès")
+                    else:
+                        print("⚠️ Erreur lors du déchargement du modèle")
+                
+                thread = threading.Thread(target=unload_in_thread, daemon=True)
+                thread.start()
         
         # root.after() est thread-safe
         self.root.after(0, finish)

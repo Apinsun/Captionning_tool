@@ -81,6 +81,43 @@ def get_available_models(url: str = config.URL_OLLAMA, timeout: int = 3) -> list
         raise RuntimeError(f"Impossible de récupérer les modèles : {e}")
 
 
+def unload_model(model_name: str = "", url: str = config.URL_OLLAMA, timeout: int = 10) -> bool:
+    """
+    Décharge un modèle de la VRAM d'Ollama.
+    
+    Utile pour libérer la mémoire GPU après la génération de captions.
+    Si model_name est vide, Ollama décharge tous les modèles.
+    
+    Args:
+        model_name (str): Nom du modèle à décharger (ex: "qwen3-vl:latest")
+                         Si vide, décharge tous les modèles
+        url (str): URL de l'API Ollama (ex: "http://127.0.0.1:11434")
+        timeout (int): Timeout en secondes (défaut 10s)
+        
+    Returns:
+        bool: True si succès, False sinon
+    """
+    try:
+        base_url = url.rstrip('/') if url else "http://127.0.0.1:11434"
+        
+        # Endpoint: POST /api/generate avec keep_alive: 0 décharge le modèle
+        payload = {
+            "model": model_name,
+            "keep_alive": 0,  # 0 = unload immediately
+        }
+        
+        response = requests.post(
+            f"{base_url}/api/generate",
+            json=payload,
+            timeout=timeout
+        )
+        
+        return response.status_code == 200
+    except (requests.RequestException, Exception) as e:
+        print(f"⚠️ Erreur lors du déchargement du modèle : {e}")
+        return False
+
+
 # ==========================================
 # 🖼️ GESTION DES IMAGES
 # ==========================================

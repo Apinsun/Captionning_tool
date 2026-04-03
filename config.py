@@ -23,6 +23,9 @@ GENERATION_PARAMS = {
     "num_ctx": TAILLE_CONTEXTE,
 }
 
+# Option: décharger le modèle de la VRAM après génération des captions
+UNLOAD_AFTER_CAPTION = False  # Peut être changé par le launcher
+
 # ==========================================
 # 📝 PROMPT PAR DÉFAUT
 # ==========================================

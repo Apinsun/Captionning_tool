@@ -1,0 +1,13 @@
+# Dépendances de test pour Dataset Studio
+
+# Test framework
+pytest>=7.0.0
+pytest-cov>=4.0.0
+pytest-mock>=3.10.0
+
+# Mocking et fixtures
+responses>=0.22.0
+
+# Code quality (optionnel)
+pytest-xdist>=3.0.0  # Tests parallèles
+pytest-timeout>=2.1.0  # Timeout sur les tests

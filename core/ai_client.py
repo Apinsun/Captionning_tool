@@ -26,6 +26,62 @@ import config
 
 
 # ==========================================
+# 🌐 API OLLAMA (Communication)
+# ==========================================
+
+def test_ollama_connection(timeout: int = 3) -> bool:
+    """
+    Teste la connexion avec Ollama sur le endpoint /api/tags.
+    
+    Args:
+        timeout (int): Timeout en secondes (défaut 3s)
+        
+    Returns:
+        bool: True si Ollama répond (status 200), False sinon
+    """
+    try:
+        response = requests.get(
+            "http://127.0.0.1:11434/api/tags",
+            timeout=timeout
+        )
+        return response.status_code == 200
+    except (requests.RequestException, Exception):
+        return False
+
+
+def get_available_models(url: str = config.URL_OLLAMA, timeout: int = 3) -> list:
+    """
+    Récupère la liste des modèles disponibles en local sur Ollama.
+    
+    Args:
+        url (str): URL de l'API Ollama (ex: "http://127.0.0.1:11434")
+        timeout (int): Timeout en secondes (défaut 3s)
+        
+    Returns:
+        list: Liste des noms de modèles (ex: ["qwen3-vl:latest", "llama2:latest"])
+        
+    Raises:
+        requests.RequestException: Si la connexion échoue
+    """
+    try:
+        base_url = url.rstrip('/') if url else "http://127.0.0.1:11434"
+        response = requests.get(
+            f"{base_url}/api/tags",
+            timeout=timeout
+        )
+        response.raise_for_status()
+        
+        data = response.json()
+        models = data.get("models", [])
+        
+        # Extraire les noms de modèles
+        model_names = [model.get("name", "") for model in models if "name" in model]
+        return sorted(model_names)
+    except requests.RequestException as e:
+        raise RuntimeError(f"Impossible de récupérer les modèles : {e}")
+
+
+# ==========================================
 # 🖼️ GESTION DES IMAGES
 # ==========================================
 

@@ -1,0 +1,9 @@
+{
+  "mode": "edition",
+  "dossier_images": "F:/iLust_dataset/yuri/sideboob",
+  "prompt_custom": "C:/Users/arnau/Documents/Code/Captionning_tool/custom_prompt_sideboob.txt",
+  "modele": "huihui_ai/qwen3-vl-abliterated:32b-thinking-q4_K_M",
+  "temperature": 0.2,
+  "num_ctx": 4096,
+  "url_ollama": "http://127.0.0.1:11434"
+}

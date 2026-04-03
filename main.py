@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # Import de la configuration
 import config
 from ui.caption_window import CaptionApp
+from ui.launcher_window import LauncherApp
 
 
 def parse_arguments():
@@ -32,10 +33,17 @@ def parse_arguments():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Exemples:
+  python main.py --launcher
   python main.py --dir "C:\\Mes\\Images"
   python main.py --dir "C:\\Mes\\Images" --prompt custom.txt
   python main.py --edit --dir "C:\\Mes\\Images"
         """
+    )
+    
+    parser.add_argument(
+        "--launcher",
+        action="store_true",
+        help="Lance l'interface de configuration avancée (launcher)"
     )
     
     parser.add_argument(
@@ -117,22 +125,32 @@ def main():
     # 1. Parser les arguments CLI
     args = parse_arguments()
     
-    # 2. Valider le dossier d'images
+    # 2. Si launcher, lancer le launcher et quitter
+    if args.launcher:
+        try:
+            launcher = LauncherApp()
+            launcher.run()
+        except Exception as e:
+            print(f"❌ Erreur critique lors du démarrage du launcher : {e}")
+            sys.exit(1)
+        return
+    
+    # 3. Valider le dossier d'images (requis si pas de launcher)
     if not validate_image_directory(args.dir):
         sys.exit(1)
     
-    # 3. Charger le prompt custom si fourni
+    # 4. Charger le prompt custom si fourni
     if args.prompt:
         custom_prompt = load_custom_prompt(args.prompt)
         config.PROMPT = custom_prompt
     
-    # 4. Afficher le mode au démarrage
+    # 5. Afficher le mode au démarrage
     mode_str = "ÉDITION" if args.edit else "GÉNÉRATION"
     print(f"🚀 Démarrage en mode {mode_str}")
     print(f"📁 Dossier images : {args.dir}")
     print(f"🤖 Modèle : {config.MODELE_OLLAMA if not args.edit else '(N/A en mode édition)'}")
     
-    # 5. Instancier et lancer l'application Tkinter
+    # 6. Instancier et lancer l'application Tkinter
     try:
         app = CaptionApp(
             dossier_images=args.dir,

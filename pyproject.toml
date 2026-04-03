@@ -1,0 +1,20 @@
+[project]
+name = "qwen-vision-captioner"
+version = "0.1.0"
+description = "Uncensored auto-captioning tool using local Qwen Vision via Ollama with UI"
+authors = [
+    {name = "Gabadoo"}
+]
+requires-python = ">=3.14"
+dependencies = [
+    "requests (>=2.32.5,<3.0.0)",
+    "pillow (>=12.1.1,<13.0.0)",
+    "tqdm (>=4.67.3,<5.0.0)",
+    "pyspellchecker (>=0.9.0,<0.10.0)",
+    "nltk (>=3.9.4,<4.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

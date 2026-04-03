@@ -1,67 +1,95 @@
-# 🛠️ Dataset Studio (Vibecoded Edition)
+# Dataset Studio - Guide de Démarrage
 
-Un petit outil fait maison pour faciliter la création de datasets d'images via de l'IA locale (Ollama). 
+Dataset Studio est une application Tkinter pour éditer et générer des descriptions d'images avec Ollama.
 
-Pour être tout à fait honnête, c'est un projet étudiant "vibecodé" : tout tient pour l'instant dans un seul gros fichier Python. C'est pas l'architecture la plus pro du monde, mais ça fait le taf et ça m'a sauvé pas mal d'heures de lecture de captions !
+## 📋 Prérequis
 
-## ✨ Ce que ça fait (plutôt bien)
+- Python 3.9+
+- Ollama en cours d'exécution (`ollama serve`)
+- Les dépendances Python (voir `pyproject.toml`)
 
-- 🤖 **Génération locale :** Envoie un dossier d'images à un modèle Vision local via Ollama (prévu à la base pour `Qwen-VL`).
-- ⚡ **Sauvetage de VRAM :** Redimensionne les images à la volée avant de les envoyer pour éviter que la carte graphique ne prenne feu.
-- 👁️ **Aide à la lecture :** - Surligne automatiquement les Noms et Adjectifs en bleu (merci `NLTK`).
-  - Barre de recherche multi-mots en temps réel (ex: `hand | 2.5d`) pour vérifier les concepts clés d'un coup d'œil.
-- ✍️ **Édition rapide :** Interface Tkinter basique mais fluide. On navigue avec `Alt + Flèches`, on zoome avec `Ctrl +/-`, et il y a même un correcteur orthographique.
+## 🚀 Installation et Démarrage
 
-## 📦 Installation
+### Mode Génération (défaut)
+Génère des descriptions pour toutes les images du dossier (si pas déjà générées).
 
-Ce projet utilise [Poetry](https://python-poetry.org/) pour gérer les dépendances de manière propre et reproductible. Il vous faudra aussi Ollama installé sur votre machine.
-Il vous faudra Python, Ollama installé sur votre machine, et quelques librairies :
+```bash
+python main.py --dir "C:\Chemin\Vers\Images"
+```
 
-1. Clonez le repo :
+### Mode Édition pur
+Charge uniquement les fichiers `.txt` existants, aucune génération IA.
 
-   git clone [https://github.com/Apinsun/Captionning_tool.git](https://github.com/Apinsun/Captionning_tool.git)
-   cd dataset-studio
+```bash
+python main.py --dir "C:\Chemin\Vers\Images" --edit
+```
 
-    Installez les dépendances :
-    poetry install
+### Mode Édition avec prompt custom
 
-    Téléchargez votre modèle Vision sur Ollama (ex: Qwen 32B) :
+```bash
+python main.py --dir "C:\Chemin\Vers\Images" --prompt custom_prompt.txt
+```
 
-    ollama run huihui_ai/qwen3-vl-abliterated:32b-thinking-q4_K_M
+## 📁 Structure des fichiers
 
-🚀 Comment ça marche ?
-1. Générer les captions (Lancer l'usine)
+```
+dataset-studio/
+├── main.py                 # Point d'entrée
+├── config.py               # Configuration globale
+├── core/
+│   └── ai_client.py        # Client Ollama + traitement images
+├── utils/
+│   └── text_tools.py       # Outils textuels (NLTK, SpellChecker, Regex)
+└── ui/
+    └── caption_window.py   # Interface Tkinter (classe CaptionApp)
+```
 
-Le script va parcourir votre dossier, générer un .txt pour chaque image, et vous afficher le tout pour correction.
+## ⌨️ Raccourcis clavier
 
-python captionV6.py --dir "C:\chemin\vers\les\images"
+| Raccourci | Action |
+|-----------|--------|
+| `Alt + ◀` / `Page Up` | Image précédente |
+| `Alt + ▶` / `Page Down` | Image suivante |
+| `Ctrl + S` | Sauvegarder |
+| `Ctrl + Z` | Annuler |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Refaire |
+| `Ctrl + BackSpace` | Supprimer mot précédent |
+| `Ctrl + Delete` | Supprimer mot suivant |
+| `Ctrl + +` | Augmenter police |
+| `Ctrl + -` | Diminuer police |
+| `Clic droit` | Suggestions orthographiques |
 
-2. Utiliser un prompt custom
+## 🔍 Surlignages
 
-Si vous ne voulez pas utiliser mon prompt hardcodé, passez-lui un fichier .txt :
+- **Rouge ondulé** : Faute orthographique
+- **Jaune** : Résultats de la barre de recherche
+- **Cyan gras** : Noms et adjectifs (analyse NLTK)
 
-python captionV6.py --dir "C:\chemin\vers\les\images" --prompt "mon_prompt.txt"
+## 🔄 Architecture
 
-3. Mode "Édition pure"
+- **config.py** : Toutes les constantes
+- **text_tools.py** : Fonctions pures pour l'analyse textuelle (0 dépendance Tkinter)
+- **ai_client.py** : Client Ollama et traitement batch (0 dépendance Tkinter)
+- **caption_window.py** : Interface Tkinter orchestrant tout
 
-Si l'IA a déjà fait son travail et que vous voulez juste relire / corriger vos .txt existants sans charger le GPU :
+## 📝 Exemple d'utilisation
 
-python captionV6.py --dir "C:\chemin\vers\les\images" --edit
+```python
+# Lancer depuis Python directement
+from main import main
+main()
+```
 
-⚙️ Les trucs à bidouiller (Dans le code)
+## 🐛 Dépannage
 
-Comme tout est dans le même fichier, n'hésitez pas à ouvrir le .py et à modifier les variables globales tout en haut :
+**Les images ne s'affichent pas :**
+- Vérifiez que le dossier contient des images `.png`, `.jpg`, `.jpeg` ou `.webp`
+- Vérifiez les permissions d'accès au dossier
 
-    MODELE_OLLAMA : Changez le nom si vous utilisez LLaVA ou un Qwen plus petit.
+**Ollama ne répond pas :**
+- Assurez-vous qu'Ollama est en cours d'exécution sur `http://localhost:11434`
+- Vérifiez que le modèle est installé : `ollama list`
 
-    MAX_PIXELS : Bridé à 1 million par défaut.
-
-    TAILLE_CONTEXTE : Bridé à 4096.
-
-🚧 Roadmap (Quand j'aurai le temps)
-
-    [ ] Refactoriser ce fichier géant en vrais modules séparés.
-
-    [ ] Ajouter des raccourcis pour trier/déplacer les images corrompues.
-
-    [ ] Faire un vrai écran d'accueil.
+**NLTK data missing :**
+- L'app télécharge les données automatiquement au démarrage
+- Si problème, lancez manuellement : `python -c "import nltk; nltk.download('punkt', force=True)"`

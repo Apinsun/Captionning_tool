@@ -289,6 +289,88 @@ class OllamaClient:
         except ValueError as e:
             raise RuntimeError(f"Réponse Ollama invalide : {e}")
     
+    def evaluate_caption(
+        self,
+        image_b64: str,
+        current_caption: str,
+        eval_prompt: str,
+        temperature: float = 0.1,
+        top_p: float = 0.9,
+        num_ctx: int = config.TAILLE_CONTEXTE
+    ) -> Tuple[bool, str]:
+        """
+        Évalue si une description est correcte pour une image.
+        
+        Args:
+            image_b64 (str): Image encodée en Base64
+            current_caption (str): Description à évaluer
+            eval_prompt (str): Prompt d'évaluation (doit contenir {caption})
+            temperature (float): Paramètre de créativité (faible = déterministe)
+            top_p (float): Paramètre nucleus sampling
+            num_ctx (int): Taille du contexte
+            
+        Returns:
+            tuple: (is_ok, explanation)
+                - is_ok (bool): True si la description est bonne (réponse "OUI")
+                - explanation (str): Explication si réponse "NON", empty string sinon
+                
+        Raises:
+            requests.RequestException: Erreur de communication avec Ollama
+            ValueError: Réponse invalide de Ollama
+        """
+        # Remplacer {caption} dans le prompt
+        filled_prompt = eval_prompt.replace("{caption}", current_caption)
+        
+        payload = {
+            "model": self.model,
+            "prompt": filled_prompt,
+            "images": [image_b64],
+            "stream": False,
+            "options": {
+                "temperature": temperature,
+                "top_p": top_p,
+                "num_ctx": num_ctx
+            }
+        }
+        
+        try:
+            response = self.session.post(
+                self.url,
+                json=payload,
+                timeout=self.timeout
+            )
+            response.raise_for_status()
+            
+            data = response.json()
+            evaluation = data.get("response", "").strip().upper()
+            
+            # Parser la réponse
+            if evaluation.startswith("OUI") or evaluation.startswith("YES"):
+                return True, ""
+            
+            # Si c'est NON, extraire l'explication
+            if evaluation.startswith("NON") or evaluation.startswith("NO"):
+                # Retirer le "NON - " au début s'il existe
+                explanation = evaluation
+                if " - " in explanation:
+                    explanation = explanation.split(" - ", 1)[1]
+                elif explanation.startswith("NON"):
+                    explanation = explanation[3:].strip()
+                elif explanation.startswith("NO"):
+                    explanation = explanation[2:].strip()
+                
+                return False, explanation
+            
+            # Réponse ambigüe ou autre format
+            return False, evaluation[:100]  # Limiter la longueur
+            
+        except requests.Timeout:
+            raise RuntimeError(f"Timeout lors de l'évaluation (>{self.timeout}s)")
+        except requests.RequestException as e:
+            raise RuntimeError(f"Erreur de communication Ollama : {e}")
+        except ValueError as e:
+            raise RuntimeError(f"Réponse Ollama invalide : {e}")
+    
     def close(self):
         """Ferme la session HTTP."""
         self.session.close()

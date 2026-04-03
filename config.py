@@ -46,6 +46,11 @@ Start the description directly without any introductory filler.
 PROMPT = DEFAULT_PROMPT
 
 # ==========================================
+# ✅ PROMPT D'ÉVALUATION
+# ==========================================
+DEFAULT_EVAL_PROMPT = """Voici une image et sa description : '{caption}'. Cette description est-elle globalement correcte ? Sois tolérant : ignore les petits détails manquants et si tu as un doute, considère qu'elle est bonne. S'il n'y a pas de contradiction majeure ou d'hallucination évidente, réponds UNIQUEMENT par 'OUI'. Si tu détectes une erreur grave et flagrante, réponds 'NON - ' suivi d'une courte explication."""
+
+# ==========================================
 # 🎨 CONFIGURATION UI (TKINTER)
 # ==========================================
 # Palette de couleurs

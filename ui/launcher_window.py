@@ -27,6 +27,8 @@ from typing import Optional, Dict
 import config
 from core.ai_client import test_ollama_connection, get_available_models
 from ui.caption_window import CaptionApp
+from ui.sorting_window import SortingApp
+from ui.checker_window import CheckerApp
 
 
 # ==========================================
@@ -197,38 +199,7 @@ class LauncherApp:
         return frame, content_frame
     
     def setup_config_tab(self):
-        """Onglet Configuration: mode + Ollama + fichiers."""
-        # === SÉLECTION MODE ===
-        frame_mode, inner_mode = self.create_label_frame(self.frame_config, "🎯 Mode")
-        frame_mode.pack(fill=tk.X, pady=5)
-        
-        self.mode_var = tk.StringVar(value=self.settings["mode"])
-        
-        tk.Radiobutton(
-            inner_mode,
-            text="Mode Édition",
-            variable=self.mode_var,
-            value="edition",
-            bg=config.BG_TEXT,
-            fg=config.FG_TEXT,
-            selectcolor=config.BG_TEXT,
-            activebackground=config.BG_TEXT,
-            activeforeground=config.FG_TEXT,
-            font=("Arial", 10)
-        ).pack(anchor=tk.W, padx=10, pady=5)
-        
-        tk.Radiobutton(
-            inner_mode,
-            text="Mode Captioning (Génération IA)",
-            variable=self.mode_var,
-            value="captioning",
-            bg=config.BG_TEXT,
-            fg=config.FG_TEXT,
-            selectcolor=config.BG_TEXT,
-            activebackground=config.BG_TEXT,
-            activeforeground=config.FG_TEXT,
-            font=("Arial", 10)
-        ).pack(anchor=tk.W, padx=10, pady=5)
+        """Onglet Configuration: Ollama + fichiers (radio buttons supprimés)."""
         
         # === OLLAMA ===
         frame_ollama, inner_ollama = self.create_label_frame(self.frame_config, "🤖 Ollama")
@@ -354,19 +325,65 @@ class LauncherApp:
             bd=1
         ).pack(side=tk.LEFT, padx=2)
         
-        # === BOUTON LANCER (Configuration) ===
-        btn_launch_config = tk.Button(
-            self.frame_config,
-            text="🚀 Lancer l'app",
-            command=self.launch_app,
-            bg=config.COLOR_SUCCESS,
+        # === GRILLE DE 4 BOUTONS D'ACTION ===
+        action_frame = tk.Frame(self.frame_config, bg=config.BG_MAIN)
+        action_frame.pack(fill=tk.X, pady=(10, 0))
+        
+        # Bouton 1: Captioning
+        btn_captioning = tk.Button(
+            action_frame,
+            text="🤖 Captioning",
+            command=self.launch_app_captioning,
+            bg="#FF6B6B",
             fg="white",
-            font=("Arial", 12, "bold"),
+            font=("Arial", 10, "bold"),
             height=2,
             relief=tk.RAISED,
             bd=1
         )
-        btn_launch_config.pack(fill=tk.X, pady=(10, 0))
+        btn_captioning.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 2: Édition
+        btn_editing = tk.Button(
+            action_frame,
+            text="✏️ Édition",
+            command=self.launch_app_editing,
+            bg="#4ECDC4",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_editing.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 3: Tri
+        btn_sorting = tk.Button(
+            action_frame,
+            text="📂 Tri",
+            command=self.launch_app_sorting,
+            bg="#95E1D3",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_sorting.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 4: Vérificateur
+        btn_checker = tk.Button(
+            action_frame,
+            text="✅ Vérif.",
+            command=self.launch_app_checker,
+            bg="#FFE66D",
+            fg="#333333",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_checker.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
     
     def setup_advanced_tab(self):
         """Onglet Avancé: température, num_ctx, URL Ollama."""
@@ -504,19 +521,65 @@ class LauncherApp:
         )
         chk_unload.pack(anchor=tk.W, padx=10, pady=5)
         
-        # === BOUTON LANCER (Avancé) ===
-        btn_launch_advanced = tk.Button(
-            self.frame_advanced,
-            text="🚀 Lancer l'app",
-            command=self.launch_app,
-            bg=config.COLOR_SUCCESS,
+        # === GRILLE DE 4 BOUTONS D'ACTION ===
+        action_frame = tk.Frame(self.frame_advanced, bg=config.BG_MAIN)
+        action_frame.pack(fill=tk.X, pady=(10, 0))
+        
+        # Bouton 1: Captioning
+        btn_captioning = tk.Button(
+            action_frame,
+            text="🤖 Captioning",
+            command=self.launch_app_captioning,
+            bg="#FF6B6B",
             fg="white",
-            font=("Arial", 12, "bold"),
+            font=("Arial", 10, "bold"),
             height=2,
             relief=tk.RAISED,
             bd=1
         )
-        btn_launch_advanced.pack(fill=tk.X, pady=(10, 0))
+        btn_captioning.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 2: Édition
+        btn_editing = tk.Button(
+            action_frame,
+            text="✏️ Édition",
+            command=self.launch_app_editing,
+            bg="#4ECDC4",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_editing.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 3: Tri
+        btn_sorting = tk.Button(
+            action_frame,
+            text="📂 Tri",
+            command=self.launch_app_sorting,
+            bg="#95E1D3",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_sorting.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=(0, 5))
+        
+        # Bouton 4: Vérificateur
+        btn_checker = tk.Button(
+            action_frame,
+            text="✅ Vérif.",
+            command=self.launch_app_checker,
+            bg="#FFE66D",
+            fg="#333333",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_checker.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
     
     def auto_test_ollama(self):
         """Teste Ollama automatiquement au démarrage."""
@@ -599,38 +662,37 @@ class LauncherApp:
         if filepath:
             self.prompt_var.set(filepath)
     
-    def launch_app(self):
-        """Valide la configuration et lance l'app."""
+    def _validate_and_prepare(self, mode: str) -> bool:
+        """Valide la configuration et prépare le lancement pour un mode donné."""
         
         # Validations
         if not self.dir_var.get():
             messagebox.showerror("Erreur", "Veuillez sélectionner un dossier d'images")
-            return
+            return False
         
         if not os.path.exists(self.dir_var.get()):
             messagebox.showerror("Erreur", "Le dossier d'images n'existe pas")
-            return
+            return False
         
-        mode = self.mode_var.get()
         if mode == "captioning" and not self.ollama_ok:
             messagebox.showerror(
                 "Erreur",
                 "Ollama n'est pas disponible.\nPour le mode Captioning, Ollama est requis."
             )
-            return
+            return False
         
         # Charger le prompt custom si fourni
         custom_prompt = ""
         if self.prompt_var.get():
             if not os.path.exists(self.prompt_var.get()):
                 messagebox.showerror("Erreur", "Le fichier prompt n'existe pas")
-                return
+                return False
             try:
                 with open(self.prompt_var.get(), "r", encoding="utf-8") as f:
                     custom_prompt = f.read()
             except Exception as e:
                 messagebox.showerror("Erreur", f"Impossible de lire le prompt: {e}")
-                return
+                return False
         
         # Sauvegarder les settings
         settings_to_save = {
@@ -641,7 +703,7 @@ class LauncherApp:
             "temperature": self.temp_var.get(),
             "num_ctx": self.ctx_var.get(),
             "url_ollama": self.url_var.get(),
-            "unload_after_caption": self.unload_var.get(),  # Nouvell option
+            "unload_after_caption": self.unload_var.get(),
         }
         save_settings(settings_to_save)
         
@@ -651,24 +713,68 @@ class LauncherApp:
         config.TAILLE_CONTEXTE = self.ctx_var.get()
         config.GENERATION_PARAMS["temperature"] = self.temp_var.get()
         config.GENERATION_PARAMS["num_ctx"] = self.ctx_var.get()
-        config.UNLOAD_AFTER_CAPTION = self.unload_var.get()  # Nouvelle option de config
+        config.UNLOAD_AFTER_CAPTION = self.unload_var.get()
         
         if custom_prompt:
             config.PROMPT = custom_prompt
         
-        # Fermer le launcher
+        return True
+    
+    def launch_app_captioning(self):
+        """Lance en mode Captioning (IA)."""
+        if not self._validate_and_prepare("captioning"):
+            return
+        
         self.root.destroy()
         
-        # Lancer l'app
         try:
-            mode_edition = (mode == "edition")
             app = CaptionApp(
                 dossier_images=self.dir_var.get(),
-                mode_edition=mode_edition
+                mode_edition=False
             )
             app.run()
         except Exception as e:
             messagebox.showerror("Erreur", f"Impossible de lancer l'app: {e}")
+    
+    def launch_app_editing(self):
+        """Lance en mode Édition."""
+        if not self._validate_and_prepare("editing"):
+            return
+        
+        self.root.destroy()
+        
+        try:
+            app = CaptionApp(
+                dossier_images=self.dir_var.get(),
+                mode_edition=True
+            )
+            app.run()
+        except Exception as e:
+            messagebox.showerror("Erreur", f"Impossible de lancer l'app: {e}")
+    
+    def launch_app_sorting(self):
+        """Lance l'outil de Tri."""
+        # Valider que le dossier source est configuré
+        if not self.dir_var.get():
+            messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier source")
+            return
+        
+        # Fermer le launcher et lancer le tri
+        self.root.destroy()
+        app = SortingApp(source_dir=self.dir_var.get())
+        app.run()
+    
+    def launch_app_checker(self):
+        """Lance le Vérificateur Dataset."""
+        # Valider que le dossier source est configuré
+        if not self.dir_var.get():
+            messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier dataset")
+            return
+        
+        # Fermer le launcher et lancer le checker
+        self.root.destroy()
+        app = CheckerApp(dataset_dir=self.dir_var.get())
+        app.run()
     
     def run(self):
         """Lance la boucle Tkinter."""

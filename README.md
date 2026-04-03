@@ -1,6 +1,10 @@
 # Dataset Studio - Guide de Démarrage
 
-Dataset Studio est une application Tkinter pour éditer et générer des descriptions d'images avec Ollama.
+Dataset Studio est une application Tkinter complète pour gérer, générer et vérifier des datasets d'images avec captions. Elle inclut 4 outils intégrés:
+- 🎨 **Captioning** : Générer des descriptions automatiques avec Ollama
+- 🗂️ **Sorting** : Trier les images vers des dossiers avec le clavier (1-9)
+- ✅ **Checker** : Vérifier l'intégrité du dataset (captions manquantes/vides)
+- 🚀 **Launcher** : Interface de configuration centralisée
 
 ## 📋 Prérequis
 
@@ -10,21 +14,90 @@ Dataset Studio est une application Tkinter pour éditer et générer des descrip
 
 ## 🚀 Installation et Démarrage
 
-### Launcher - Interface de Configuration (recommandé)
-Lance l'interface de configuration avancée permettant de choisir le mode, configurer Ollama, et gérer les paramètres.
+### Lancer l'application complète (recommandé)
+Lance l'interface Hub permettant d'accéder aux 4 outils.
 
 ```bash
 python main.py --launcher
 ```
 
-**Fonctionnalités du Launcher :**
-- ⚙️ **Onglet Configuration** : Sélection du mode (édition/captioning), test de connexion Ollama, sélection du modèle, choix des fichiers
-- 🔧 **Onglet Avancé** : Ajustement de la température, taille du contexte, URL personnalisée d'Ollama
-- 💾 **Persistance des paramètres** : Les réglages sont sauvegardés dans `settings.json` et réutilisés au prochain démarrage
-- 🌙 **Dark Mode** : Interface cohérente avec thème sombre
+**Interface Hub - 4 Boutons:**
+- 🎨 **Captioning** : Générer des descriptions pour images
+- 🗂️ **Tri** : Organiser les images rapidement avec clavier
+- ✅ **Vérificateur** : Analyzer l'intégrité du dataset
+- ⚙️ **Configuration** : Ajuster paramètres Ollama, température, etc.
 
-### Mode Génération (défaut)
-Génère des descriptions pour toutes les images du dossier (si pas déjà générées).
+#### 🎨 Outil de Captioning (Génération de Descriptions)
+
+Génère des descriptions pour toutes les images du dossier via Ollama.
+
+**Caractéristiques:**
+- Génération IA automatique si fichier `.txt` manquant
+- Mode édition pure (sans IA)
+- Surlignage orthographique (rouge ondulé)
+- Analyse syntaxique (noms/adjectifs en cyan)
+- Annuler/Refaire (`Ctrl+Z`, `Ctrl+Y`)
+- Sauvegarde persistante
+
+**Raccourcis clavier:**
+- `Alt + ◀` / `Page Up` : Image précédente
+- `Alt + ▶` / `Page Down` : Image suivante
+- `Ctrl + S` : Sauvegarder
+- `Ctrl + Z` : Annuler
+- `Ctrl + Y` : Refaire
+
+#### 🗂️ Outil de Tri (Image Sorting)
+
+Trie les images vers des dossiers de destination en utilisant le clavier.
+
+**Configuration:**
+- Mode **Copier** ou **Déplacer**
+- Jusqu'à **9 destinations** (touches 1-9)
+- Sélection interactive via Browse buttons
+
+**Interface de tri:**
+- Affichage grande image (redimensionné automatiquement)
+- **Légende des touches** showing [1]→folder, [2]→folder, etc.
+- **Raccourcis clavier:**
+  - `[1-9]` : Trier vers dossier corresponding
+  - `[Espace]` : Passer à l'image suivante
+  - `[Suppr]` : Supprimer l'image + .txt sidecar
+- Auto-avance après chaque action
+- Gestion intelligente des collisions de noms (ComfyUI)
+
+#### ✅ Outil Checker (Vérification Dataset)
+
+Scan récursif du dataset pour détecter les erreurs de captions.
+
+**Erreurs détectées:**
+- ❌ **Manquant** : Image sans fichier `.txt` associé
+- ❌ **Vide** : Fichier `.txt` vide ou contenant seulement des espaces
+
+**Résultats:**
+- Affichage formaté avec résumé et détails
+- Liste complète des images problématiques
+- Chemin relatif pour localisation rapide
+- Support récursif (tous les sous-dossiers)
+
+#### ⚙️ Onglet Configuration
+
+**Configuration Ollama:**
+- Sélection du modèle (récupération dynamique)
+- Test de connexion
+- URL personnalisée
+
+**Données du dataset:**
+- Sélection du dossier images
+- Chargement de prompts customs
+- Persistance automatique des paramètres
+
+**Onglet Avancé:**
+- Température (0.0 - 2.0)
+- Taille du contexte
+- Options supplémentaires
+
+### Mode Génération direct (défaut)
+Génère des descriptions pour toutes les images du dossier.
 
 ```bash
 python main.py --dir "C:\Chemin\Vers\Images"
@@ -48,15 +121,22 @@ python main.py --dir "C:\Chemin\Vers\Images" --prompt custom_prompt.txt
 ```
 dataset-studio/
 ├── main.py                    # Point d'entrée + CLI parser
-├── config.py                  # Configuration globale
-├── settings.json              # Paramètres persistants (générés au premier démarrage)
+├── config.py                  # Configuration globale (couleurs, constantes)
+├── settings.json              # Paramètres persistants (sauvegardés automatiquement)
 ├── core/
-│   └── ai_client.py           # Client Ollama + traitement images
+│   └── ai_client.py           # Client Ollama + traitement des images
 ├── utils/
-│   └── text_tools.py          # Outils textuels (NLTK, SpellChecker, Regex)
-└── ui/
-    ├── launcher_window.py     # Interface de configuration (LauncherApp)
-    └── caption_window.py      # Interface principale (CaptionApp)
+│   ├── text_tools.py          # Outils textuels (NLTK, SpellChecker, Regex)
+│   └── file_tools.py          # Gestion fichiers (copie, déplacement, scan)
+├── ui/
+│   ├── launcher_window.py     # Hub 4 boutons + Configuration (LauncherApp)
+│   ├── caption_window.py      # Génération captions (CaptionApp)
+│   ├── sorting_window.py      # Tri rapide images (SortingApp)
+│   └── checker_window.py      # Vérification intégrité (CheckerApp)
+└── tests/
+    ├── test_ai_client.py      # Tests Ollama + processing
+    ├── test_text_tools.py     # Tests outils texte
+    └── test_sorting_window.py # Tests tri + scan + collisions (64 tests)
 ```
 
 ## ⌨️ Arguments CLI disponibles

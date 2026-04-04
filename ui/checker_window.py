@@ -26,14 +26,23 @@ from utils import file_tools
 class CheckerApp:
     """Application de vérification d'intégrité dataset."""
     
-    def __init__(self, dataset_dir: str = ""):
+    def __init__(self, dataset_dir: str = "", parent=None):
         """
         Initialise l'application de vérification.
         
         Args:
             dataset_dir (str): Dossier du dataset à vérifier
+            parent: Fenêtre parent (tk.Tk) pour créer une fenêtre modale (tk.Toplevel)
         """
-        self.root = tk.Tk()
+        # Créer une fenêtre modale si parent fourni, sinon fenêtre principale
+        self.is_modal = parent is not None
+        if parent:
+            self.root = tk.Toplevel(parent)
+            self.root.transient(parent)
+            self.root.grab_set()
+        else:
+            self.root = tk.Tk()
+        
         self.root.title("Dataset Studio - Vérificateur d'Intégrité")
         self.root.geometry("1000x700")
         self.root.configure(bg=config.BG_MAIN)
@@ -253,8 +262,9 @@ class CheckerApp:
         self.text_results.config(state=tk.DISABLED)
     
     def run(self):
-        """Lance la boucle Tkinter."""
-        self.root.mainloop()
+        """Lance la boucle Tkinter (seulement si fenêtre principale)."""
+        if not self.is_modal:
+            self.root.mainloop()
 
 
 def launch_checker_app(dataset_dir: str = ""):

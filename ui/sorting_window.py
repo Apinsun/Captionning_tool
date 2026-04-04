@@ -30,14 +30,23 @@ from utils import file_tools
 class SortingApp:
     """Application de tri d'images avec touches 1-9."""
     
-    def __init__(self, source_dir: str = ""):
+    def __init__(self, source_dir: str = "", parent=None):
         """
         Initialise l'application de tri.
         
         Args:
             source_dir (str): Dossier source contenant les images
+            parent: Fenêtre parent (tk.Tk) pour créer une fenêtre modale (tk.Toplevel)
         """
-        self.root = tk.Tk()
+        # Créer une fenêtre modale si parent fourni, sinon fenêtre principale
+        self.is_modal = parent is not None
+        if parent:
+            self.root = tk.Toplevel(parent)
+            self.root.transient(parent)
+            self.root.grab_set()
+        else:
+            self.root = tk.Tk()
+        
         self.root.title("Dataset Studio - Outil de Tri")
         self.root.geometry("900x700")
         self.root.configure(bg=config.BG_MAIN)
@@ -591,8 +600,9 @@ class SortingApp:
             )
     
     def run(self):
-        """Lance la boucle Tkinter."""
-        self.root.mainloop()
+        """Lance la boucle Tkinter (seulement si fenêtre principale)."""
+        if not self.is_modal:
+            self.root.mainloop()
 
 
 def launch_sorting_app(source_dir: str = ""):

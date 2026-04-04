@@ -29,6 +29,7 @@ from core.ai_client import test_ollama_connection, get_available_models
 from ui.caption_window import CaptionApp
 from ui.sorting_window import SortingApp
 from ui.checker_window import CheckerApp
+from ui.evaluator_window import EvaluatorApp
 
 
 # ==========================================
@@ -384,6 +385,20 @@ class LauncherApp:
             bd=1
         )
         btn_checker.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
+        
+        # Bouton 5: Évaluateur IA
+        btn_evaluator = tk.Button(
+            action_frame,
+            text="🤖 Eval.IA",
+            command=self.launch_app_evaluator,
+            bg="#B19CD9",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_evaluator.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
     
     def setup_advanced_tab(self):
         """Onglet Avancé: température, num_ctx, URL Ollama."""
@@ -580,6 +595,20 @@ class LauncherApp:
             bd=1
         )
         btn_checker.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
+        
+        # Bouton 5: Évaluateur IA
+        btn_evaluator = tk.Button(
+            action_frame,
+            text="🤖 Eval.IA",
+            command=self.launch_app_evaluator,
+            bg="#B19CD9",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            height=2,
+            relief=tk.RAISED,
+            bd=1
+        )
+        btn_evaluator.pack(fill=tk.BOTH, expand=True, side=tk.LEFT, padx=0)
     
     def auto_test_ollama(self):
         """Teste Ollama automatiquement au démarrage."""
@@ -725,12 +754,11 @@ class LauncherApp:
         if not self._validate_and_prepare("captioning"):
             return
         
-        self.root.destroy()
-        
         try:
             app = CaptionApp(
                 dossier_images=self.dir_var.get(),
-                mode_edition=False
+                mode_edition=False,
+                parent=self.root
             )
             app.run()
         except Exception as e:
@@ -741,12 +769,11 @@ class LauncherApp:
         if not self._validate_and_prepare("editing"):
             return
         
-        self.root.destroy()
-        
         try:
             app = CaptionApp(
                 dossier_images=self.dir_var.get(),
-                mode_edition=True
+                mode_edition=True,
+                parent=self.root
             )
             app.run()
         except Exception as e:
@@ -759,9 +786,7 @@ class LauncherApp:
             messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier source")
             return
         
-        # Fermer le launcher et lancer le tri
-        self.root.destroy()
-        app = SortingApp(source_dir=self.dir_var.get())
+        app = SortingApp(source_dir=self.dir_var.get(), parent=self.root)
         app.run()
     
     def launch_app_checker(self):
@@ -771,9 +796,24 @@ class LauncherApp:
             messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier dataset")
             return
         
-        # Fermer le launcher et lancer le checker
-        self.root.destroy()
-        app = CheckerApp(dataset_dir=self.dir_var.get())
+        app = CheckerApp(dataset_dir=self.dir_var.get(), parent=self.root)
+        app.run()
+    
+    def launch_app_evaluator(self):
+        """Lance l'Évaluateur IA des Captions."""
+        # Valider que le dossier source est configuré
+        if not self.dir_var.get():
+            messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier dataset")
+            return
+        
+        # Vérifier qu'Ollama est disponible
+        if not test_ollama_connection():
+            messagebox.showerror("Erreur", "Ollama n'est pas disponible. Vérifiez que le service est démarré.")
+            return
+        
+        # Lancer l'évaluateur en tant que fenêtre modale (ne pas détruire le launcher)
+        model = self.settings.get("modelo", config.MODELE_OLLAMA)
+        app = EvaluatorApp(dataset_dir=self.dir_var.get(), model=model, parent=self.root)
         app.run()
     
     def run(self):

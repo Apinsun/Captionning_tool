@@ -28,21 +28,29 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import config
 from core.ai_client import OllamaClient
 from utils import file_tools
-from ui.caption_window import CaptionApp
 
 
 class EvaluatorApp:
     """Application d'évaluation des captions avec IA."""
     
-    def __init__(self, dataset_dir: str = "", model: str = config.MODELE_OLLAMA):
+    def __init__(self, dataset_dir: str = "", model: str = config.MODELE_OLLAMA, parent=None):
         """
         Initialise l'application d'évaluation.
         
         Args:
             dataset_dir (str): Dossier du dataset à évaluer
             model (str): Modèle Ollama à utiliser
+            parent: Fenêtre parent (tk.Tk) pour créer une fenêtre modale (tk.Toplevel)
         """
-        self.root = tk.Tk()
+        # Créer une fenêtre modale si parent fourni, sinon fenêtre principale
+        self.is_modal = parent is not None  # Tracker si c'est une fenêtre modale
+        if parent:
+            self.root = tk.Toplevel(parent)
+            self.root.transient(parent)  # Fenêtre modale
+            self.root.grab_set()  # Bloque les interactions avec la fenêtre parent
+        else:
+            self.root = tk.Tk()
+        
         self.root.title("Dataset Studio - Évaluateur IA")
         self.root.geometry("1100x800")
         self.root.configure(bg=config.BG_MAIN)
@@ -52,6 +60,12 @@ class EvaluatorApp:
         self.model = model
         self.eval_thread = None
         self.cancel_eval = False
+        self._shutting_down = False
+        
+        # Tracking de vitesse d'évaluation
+        self.last_eval_time = None  # Temps écoulé pour la dernière image évaluée
+        self.total_eval_time = 0.0  # Temps total cumulé
+        self.images_evaluated = 0   # Nombre d'images évaluées (sans les skipped)
         
         # Centrer la fenêtre
         self.center_window()
@@ -188,12 +202,12 @@ class EvaluatorApp:
         frame_bottom = tk.Frame(self.root, bg=config.BG_MAIN)
         frame_bottom.pack(fill=tk.X, padx=10, pady=10)
         
-        # Première rangée: Arrêter
-        frame_buttons_row1 = tk.Frame(frame_bottom, bg=config.BG_MAIN)
-        frame_buttons_row1.pack(fill=tk.X, pady=(0, 5))
+        # Une seule rangée: Arrêter + Fermer
+        frame_buttons = tk.Frame(frame_bottom, bg=config.BG_MAIN)
+        frame_buttons.pack(fill=tk.X)
         
         btn_cancel = tk.Button(
-            frame_buttons_row1,
+            frame_buttons,
             text="⏹️ Arrêter",
             command=self.stop_evaluation,
             bg="#c62828",
@@ -203,27 +217,10 @@ class EvaluatorApp:
             bd=1,
             height=1
         )
-        btn_cancel.pack(fill=tk.X)
-        
-        # Deuxième rangée: Édition + Fermer
-        frame_buttons_row2 = tk.Frame(frame_bottom, bg=config.BG_MAIN)
-        frame_buttons_row2.pack(fill=tk.X)
-        
-        btn_edit = tk.Button(
-            frame_buttons_row2,
-            text="✏️ Ouvrir en Mode Édition",
-            command=self.open_caption_editor,
-            bg="#1565c0",
-            fg="white",
-            font=("Arial", 10),
-            relief=tk.RAISED,
-            bd=1,
-            height=1
-        )
-        btn_edit.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+        btn_cancel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
         
         btn_close = tk.Button(
-            frame_buttons_row2,
+            frame_buttons,
             text="❌ Fermer",
             command=self.root.destroy,
             bg="#424242",
@@ -286,84 +283,93 @@ class EvaluatorApp:
         """Effectue réellement l'évaluation (dans un thread)."""
         try:
             # Mettre à jour l'UI
-            self.root.after(0, self._update_ui_start)
-            
+            self._safe_after(0, self._update_ui_start)
+
             # Scanner les images
             images = file_tools.find_images_recursive(self.dataset_dir)
             total = len(images)
-            
+
             if total == 0:
-                self.root.after(0, lambda: messagebox.showinfo(
+                self._safe_after(0, lambda: messagebox.showinfo(
                     "Info",
                     "Aucune image trouvée dans le dataset"
                 ))
-                self.root.after(0, self._update_ui_end)
+                self._safe_after(0, self._update_ui_end)
                 return
-            
+
             # Créer client Ollama
             client = OllamaClient(model=self.model)
-            
-            issues = []
-            
+
+            # Initialisation du comptage d'issues
+            issues_count = 0
+
+            # Initialiser l'affichage résultats en UI
+            self._safe_after(0, lambda: self._init_results_display(total))
+
             # Traiter chaque image
             for idx, image_path in enumerate(images):
                 if self.cancel_eval:
                     break
-                
+
                 # Mettre à jour le statut
                 progress_val = ((idx + 1) / total) * 100
-                self.root.after(0, lambda p=progress_val, i=idx+1, t=total: self._update_progress(p, i, t))
-                
+                self._safe_after(0, lambda p=progress_val, i=idx+1, t=total: self._update_progress(p, i, t))
+
                 try:
                     # Vérifier si .txt existe
                     caption_path = file_tools.get_caption_file(image_path)
                     if not os.path.isfile(caption_path):
                         continue
-                    
+
                     # Lire la caption
                     with open(caption_path, 'r', encoding='utf-8') as f:
                         caption = f.read().strip()
-                    
+
                     if not caption:
                         continue
-                    
+
                     # Encoder l'image
                     with open(image_path, 'rb') as f:
                         image_b64 = base64.b64encode(f.read()).decode('utf-8')
-                    
-                    # Évaluer
+
+                    # Évaluer avec mesure du temps
+                    eval_start_time = time.time()
                     is_ok, explanation = client.evaluate_caption(
                         image_b64,
                         caption,
                         eval_prompt
                     )
-                    
-                    # Si pas OK, enregistrer l'issue
+                    eval_elapsed = time.time() - eval_start_time
+
+                    # Mettre à jour les stats de vitesse
+                    self.last_eval_time = eval_elapsed
+                    self.total_eval_time += eval_elapsed
+                    self.images_evaluated += 1
+
+                    # Si pas OK, afficher immédiatement en temps réel
                     if not is_ok:
+                        issues_count += 1
                         rel_path = os.path.relpath(image_path, self.dataset_dir)
-                        issues.append({
-                            "image": rel_path,
-                            "caption": caption,
-                            "explanation": explanation
-                        })
-                
+                        # Utiliser root.after pour mise à jour thread-safe
+                        self._safe_after(0, (lambda num, img, cap, exp: lambda: self._add_issue_to_results(num, img, cap, exp))(issues_count, rel_path, caption, explanation))
+
                 except Exception as e:
                     print(f"Erreur évaluation {image_path}: {e}")
                     continue
-            
+
             # Fermer le client
             client.close()
-            
-            # Afficher les résultats
-            self.root.after(0, lambda: self._display_results(issues, total))
-            
+
+            # Afficher résumé final
+            self._safe_after(0, lambda: self._finalize_results(issues_count, total))
+
         except Exception as e:
-            self.root.after(0, lambda: messagebox.showerror(
+            self._safe_after(0, lambda: messagebox.showerror(
                 "Erreur",
                 f"Erreur lors de l'évaluation:\n{str(e)}"
             ))
         finally:
-            self.root.after(0, self._update_ui_end)
+            self._safe_after(0, self._update_ui_end)
     
     def _update_ui_start(self):
         """Met à jour l'UI au démarrage de l'évaluation."""
@@ -372,6 +378,11 @@ class EvaluatorApp:
         self.text_results.config(state=tk.NORMAL)
         self.text_results.delete("1.0", tk.END)
         self.text_results.config(state=tk.DISABLED)
+        
+        # Réinitialiser les stats de vitesse
+        self.last_eval_time = None
+        self.total_eval_time = 0.0
+        self.images_evaluated = 0
     
     def _update_ui_end(self):
         """Met à jour l'UI à la fin de l'évaluation."""
@@ -381,9 +392,74 @@ class EvaluatorApp:
             self.status_label.config(text="Évaluation arrêtée")
     
     def _update_progress(self, progress_val: float, current: int, total: int):
-        """Met à jour la barre de progression."""
+        """Met à jour la barre de progression avec timing."""
         self.progress['value'] = progress_val
-        self.status_label.config(text=f"Évaluation en cours... {current}/{total}")
+        
+        # Construire le message de statut avec timing
+        status_msg = f"Évaluation en cours... {current}/{total}"
+        
+        # Ajouter le temps de la dernière image si disponible
+        if self.last_eval_time is not None:
+            status_msg += f" (Dernière image: {self.last_eval_time:.2f}s)"
+        
+        # Calculer et afficher l'ETA si au moins 2 images ont été évaluées
+        if self.images_evaluated >= 2 and current < total:
+            avg_time = self.total_eval_time / self.images_evaluated
+            remaining_images = total - current
+            eta_seconds = avg_time * remaining_images
+            eta_minutes = int(eta_seconds // 60)
+            eta_secs = int(eta_seconds % 60)
+            status_msg += f" | ETA: {eta_minutes}m{eta_secs:02d}s"
+        
+        self.status_label.config(text=status_msg)
+
+    def _safe_after(self, delay: int, func):
+        """Appel thread-safe à `root.after` qui ignore si la fenêtre est en cours de destruction.
+
+        delay: délai en ms (généralement 0)
+        func: callable (sans arguments) à exécuter via after
+        """
+        try:
+            if getattr(self, "_shutting_down", False):
+                return
+            if self.root and self.root.winfo_exists():
+                return self.root.after(delay, func)
+        except Exception:
+            # Si la fenêtre a été détruite entre-temps, ignorer silencieusement
+            return
+
+    def _init_results_display(self, total: int):
+        """Initialise la zone de résultats au début de l'évaluation."""
+        self.text_results.config(state=tk.NORMAL)
+        self.text_results.delete("1.0", tk.END)
+        self.text_results.insert(tk.END, f"🔍 Évaluation en cours — {total} images détectées.\n\n")
+        self.text_results.config(state=tk.DISABLED)
+
+    def _add_issue_to_results(self, num: int, image_rel: str, caption: str, explanation: str):
+        """Ajoute une issue à la zone de résultats en thread-safe (appelé via root.after)."""
+        self.text_results.config(state=tk.NORMAL)
+        self.text_results.insert(tk.END, f"{num}. Image: {image_rel}\n")
+        self.text_results.insert(tk.END, f"   Caption: {caption[:80]}...\n")
+        self.text_results.insert(tk.END, f"   Problème: {explanation}\n\n")
+        self.text_results.see(tk.END)
+        self.text_results.config(state=tk.DISABLED)
+
+    def _finalize_results(self, issues_count: int, total: int):
+        """Affiche un résumé final à la fin de l'évaluation."""
+        self.text_results.config(state=tk.NORMAL)
+        if issues_count == 0:
+            success_msg = (
+                f"✅ SUCCÈS !\n\n"
+                f"Toutes les {total} captions évaluées sont correctes.\n"
+                f"Aucun problème détecté !\n"
+            )
+            self.text_results.insert(tk.END, success_msg)
+        else:
+            self.text_results.insert(tk.END, f"\n🔴 Résumé: {issues_count} caption(s) problématique(s) sur {total}.\n")
+
+        self.text_results.see(tk.END)
+        self.text_results.config(state=tk.DISABLED)
+        self.progress['value'] = 100
     
     def _display_results(self, issues: List[dict], total: int):
         """Affiche les résultats de l'évaluation."""
@@ -414,8 +490,11 @@ class EvaluatorApp:
         self.progress['value'] = 100
     
     def run(self):
-        """Lance la boucle Tkinter."""
-        self.root.mainloop()
+        """Lance la boucle Tkinter (seulement si fenêtre principale)."""
+        # Les fenêtres modales (Toplevel) ne doivent pas appeler mainloop()
+        # car le parent gère déjà la boucle principale
+        if not self.is_modal:
+            self.root.mainloop()
 
 
 def launch_evaluator_app(dataset_dir: str = "", model: str = config.MODELE_OLLAMA):

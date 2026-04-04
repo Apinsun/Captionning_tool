@@ -754,12 +754,11 @@ class LauncherApp:
         if not self._validate_and_prepare("captioning"):
             return
         
-        self.root.destroy()
-        
         try:
             app = CaptionApp(
                 dossier_images=self.dir_var.get(),
-                mode_edition=False
+                mode_edition=False,
+                parent=self.root
             )
             app.run()
         except Exception as e:
@@ -770,12 +769,11 @@ class LauncherApp:
         if not self._validate_and_prepare("editing"):
             return
         
-        self.root.destroy()
-        
         try:
             app = CaptionApp(
                 dossier_images=self.dir_var.get(),
-                mode_edition=True
+                mode_edition=True,
+                parent=self.root
             )
             app.run()
         except Exception as e:
@@ -788,9 +786,7 @@ class LauncherApp:
             messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier source")
             return
         
-        # Fermer le launcher et lancer le tri
-        self.root.destroy()
-        app = SortingApp(source_dir=self.dir_var.get())
+        app = SortingApp(source_dir=self.dir_var.get(), parent=self.root)
         app.run()
     
     def launch_app_checker(self):
@@ -800,9 +796,7 @@ class LauncherApp:
             messagebox.showerror("Erreur", "Veuillez d'abord sélectionner un dossier dataset")
             return
         
-        # Fermer le launcher et lancer le checker
-        self.root.destroy()
-        app = CheckerApp(dataset_dir=self.dir_var.get())
+        app = CheckerApp(dataset_dir=self.dir_var.get(), parent=self.root)
         app.run()
     
     def launch_app_evaluator(self):
@@ -817,10 +811,9 @@ class LauncherApp:
             messagebox.showerror("Erreur", "Ollama n'est pas disponible. Vérifiez que le service est démarré.")
             return
         
-        # Fermer le launcher et lancer l'évaluateur
-        self.root.destroy()
+        # Lancer l'évaluateur en tant que fenêtre modale (ne pas détruire le launcher)
         model = self.settings.get("modelo", config.MODELE_OLLAMA)
-        app = EvaluatorApp(dataset_dir=self.dir_var.get(), model=model)
+        app = EvaluatorApp(dataset_dir=self.dir_var.get(), model=model, parent=self.root)
         app.run()
     
     def run(self):

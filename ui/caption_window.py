@@ -30,19 +30,22 @@ class CaptionApp:
     Encapsule toute la logique UI et l'orchestration.
     """
 
-    def __init__(self, dossier_images: str, mode_edition: bool = False):
+    def __init__(self, dossier_images: str, mode_edition: bool = False, parent=None):
         """
         Initialise l'application.
         
         Args:
             dossier_images (str): Chemin du dossier contenant les images
             mode_edition (bool): True pour mode édition pur
+            parent: Fenêtre parent (tk.Tk) pour créer une fenêtre modale (tk.Toplevel)
         """
         # ==========================================
         # 📊 STATE MANAGEMENT (Attributs instance)
         # ==========================================
         self.dossier_images = dossier_images
         self.mode_edition = mode_edition
+        self.is_modal = parent is not None  # Tracker si c'est une fenêtre modale
+        self.parent = parent
         
         self.historique: List[Dict] = []
         self.index_actuel = -1
@@ -93,8 +96,9 @@ class CaptionApp:
         # Lancer la génération/chargement des images en thread
         self.start_image_processing()
         
-        # Démarrer la boucle Tkinter
-        self.root.mainloop()
+        # Démarrer la boucle Tkinter (seulement si fenêtre principale)
+        if not self.is_modal:
+            self.root.mainloop()
 
     # ==========================================
     # 🎨 CONSTRUCTION UI
@@ -102,11 +106,30 @@ class CaptionApp:
 
     def setup_ui(self):
         """Construit l'interface Tkinter complète."""
-        # Créer la fenêtre principale
-        self.root = tk.Tk()
+        # Créer une fenêtre modale si parent fourni, sinon fenêtre principale
+        if self.is_modal:
+            self.root = tk.Toplevel(self.parent)
+            self.root.transient(self.parent)
+            self.root.grab_set()
+        else:
+            self.root = tk.Tk()
+        
         mode_str = "Édition" if self.mode_edition else "Génération"
         self.root.title(f"Dataset Studio - Mode {mode_str}")
-        self.root.geometry(f"{config.WINDOW_WIDTH}x{config.WINDOW_HEIGHT}")
+        # Configuration de la géométrie et maximisation
+        if self.is_modal:
+            self.root.geometry("1400x900")  # Taille de secours si la maximisation échoue
+            
+            # Forcer la maximisation selon le système d'exploitation
+            try:
+                self.root.state('zoomed')  # Commande pour Windows
+            except tk.TclError:
+                try:
+                    self.root.attributes('-zoomed', True)  # Commande pour Linux (X11)
+                except tk.TclError:
+                    pass  # Fallback silencieux (ex: macOS)
+        else:
+            self.root.geometry(f"{config.WINDOW_WIDTH}x{config.WINDOW_HEIGHT}")
         self.root.configure(bg=config.BG_MAIN)
         
         # Frames principales (60% / 40%)

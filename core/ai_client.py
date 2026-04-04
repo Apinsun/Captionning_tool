@@ -321,6 +321,16 @@ class OllamaClient:
         # Remplacer {caption} dans le prompt
         filled_prompt = eval_prompt.replace("{caption}", current_caption)
         
+        # DEBUG: Afficher le prompt fillé (première image seulement pour ne pas flooder)
+        if not hasattr(self, '_eval_prompt_logged'):
+            print("\n" + "="*80)
+            print("🤖 PROMPT D'ÉVALUATION REMPLI (PREMIÈRE IMAGE):")
+            print("="*80)
+            print(f"Caption: {current_caption[:100]}...")
+            print(f"\nPrompt complét: {filled_prompt}")
+            print("="*80 + "\n")
+            self._eval_prompt_logged = True
+        
         payload = {
             "model": self.model,
             "prompt": filled_prompt,
@@ -345,24 +355,27 @@ class OllamaClient:
             evaluation = data.get("response", "").strip().upper()
             
             # Parser la réponse
+            # Si commence par OUI/YES (ignorer casse et espaces), c'est bon
             if evaluation.startswith("OUI") or evaluation.startswith("YES"):
                 return True, ""
             
-            # Si c'est NON, extraire l'explication
-            if evaluation.startswith("NON") or evaluation.startswith("NO"):
-                # Retirer le "NON - " au début s'il existe
-                explanation = evaluation
+            # Sinon, c'est une erreur - retourner toute la réponse brute comme explication
+            explanation = data.get("response", "").strip()  # Prendre la réponse brute non-uppercasée
+            
+            # Retirer juste le préfixe "NON - " ou "NO - " s'il est présent pour plus de clarté
+            explanation_upper = explanation.upper()
+            if explanation_upper.startswith("NON"):
                 if " - " in explanation:
                     explanation = explanation.split(" - ", 1)[1]
-                elif explanation.startswith("NON"):
+                else:
                     explanation = explanation[3:].strip()
-                elif explanation.startswith("NO"):
-                    explanation = explanation[2:].strip()
-                
-                return False, explanation
+            elif explanation_upper.startswith("NO"):
+                if " - " in explanation:
+                    explanation = explanation.split(" - ", 1)[1]
+                else:
+                    explanation = explanation[2:].strip() if len(explanation) > 2 else explanation
             
-            # Réponse ambigüe ou autre format
-            return False, evaluation[:100]  # Limiter la longueur
+            return False, explanation
             
         except requests.Timeout:
             raise RuntimeError(f"Timeout lors de l'évaluation (>{self.timeout}s)")

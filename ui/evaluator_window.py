@@ -117,6 +117,7 @@ class EvaluatorApp:
             frame_prompt_input,
             bg=config.BG_MAIN,
             fg=config.FG_TEXT,
+            insertbackground="white",
             font=("Courier", 9),
             height=4,
             relief=tk.FLAT,
@@ -194,7 +195,8 @@ class EvaluatorApp:
             font=("Courier", 9),
             relief=tk.FLAT,
             borderwidth=1,
-            state=tk.DISABLED
+            state=tk.DISABLED,
+            wrap=tk.WORD
         )
         self.text_results.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         
@@ -264,6 +266,13 @@ class EvaluatorApp:
                 "Le prompt doit contenir {caption}"
             )
             return
+        
+        # DEBUG: Afficher le prompt utilisé pour l'évaluation
+        print("\n" + "="*80)
+        print("🤖 PROMPT D'ÉVALUATION UTILISÉ:")
+        print("="*80)
+        print(eval_prompt)
+        print("="*80 + "\n")
         
         # Lancer l'évaluation dans un thread
         self.cancel_eval = False
@@ -439,9 +448,10 @@ class EvaluatorApp:
         """Ajoute une issue à la zone de résultats en thread-safe (appelé via root.after)."""
         self.text_results.config(state=tk.NORMAL)
         self.text_results.insert(tk.END, f"{num}. Image: {image_rel}\n")
-        self.text_results.insert(tk.END, f"   Caption: {caption[:80]}...\n")
+        self.text_results.insert(tk.END, f"   Caption: {caption}\n")
         self.text_results.insert(tk.END, f"   Problème: {explanation}\n\n")
         self.text_results.see(tk.END)
+        self.text_results.update_idletasks()  # Force redraw immédiat
         self.text_results.config(state=tk.DISABLED)
 
     def _finalize_results(self, issues_count: int, total: int):
